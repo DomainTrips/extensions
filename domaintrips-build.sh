@@ -22,13 +22,16 @@ set +e
 run() { docker run --rm -v "$PWD":/ext -w /ext node:22 "$@"; }
 echo "== install"; run npm install --no-audit --no-fund 2>&1 | tail -n 3
 echo "== format";  run npm run fix-lint 2>&1 | tail -n 15
-echo "== lint";    run npm run lint 2>&1 | tail -n 25
-echo "== build";   run npm run build 2>&1 | tail -n 25
+echo "== lint";    run npm run lint > /tmp/dt-lint.txt 2>&1; lint=$?; tail -n 25 /tmp/dt-lint.txt
+echo "== build";   run npm run build > /tmp/dt-build.txt 2>&1; build=$?; tail -n 25 /tmp/dt-build.txt
 run rm -rf node_modules dist raycast-env.d.ts
+[ $lint -eq 0 ] && [ $build -eq 0 ] || { echo "== FAILED: lint or build has errors, nothing pushed"; exit 1; }
 
 echo "== push"
 git add -A .
-git -c user.name="DomainTrips" -c user.email="partners@domaintrips.com" commit -q -m "Add DomainTrips extension" || echo "nothing new to commit"
-git push -q "https://x-access-token:${GH_TOKEN}@github.com/DomainTrips/extensions.git" add-domaintrips 2>&1 | sed "s/${GH_TOKEN}/***/g"
+git -c user.name="DomainTrips" -c user.email="partners@domaintrips.com" commit -q -m "Format and lint DomainTrips extension" || echo "nothing new to commit"
+out=$(git push -q "https://x-access-token:${GH_TOKEN}@github.com/DomainTrips/extensions.git" add-domaintrips 2>&1); rc=$?
+echo "$out" | sed "s/${GH_TOKEN}/***/g"
+[ $rc -eq 0 ] || { echo "== FAILED: push"; exit 1; }
 git log --oneline -1
-echo "== DONE"
+echo "== BUILD DONE"
