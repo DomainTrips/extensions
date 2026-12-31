@@ -15,11 +15,11 @@ cd /root/raycast-personal
 git sparse-checkout set extensions/domaintrips
 git checkout -q main
 git checkout -q -b add-domaintrips
+mkdir -p extensions
 rm -rf extensions/domaintrips
-cp -r /tmp/dt-src/extensions/domaintrips extensions/
+cp -r /tmp/dt-src/extensions/domaintrips extensions/domaintrips
 git add extensions/domaintrips
 git -c user.name="deltrig" -c user.email="partners@domaintrips.com" commit -q -m "Add domaintrips extension"
 git push -q "https://x-access-token:${GH_TOKEN}@github.com/deltrig/extensions.git" add-domaintrips 2>&1 | sed "s/${GH_TOKEN}/***/g"
-git log --oneline -1
 git show --stat --oneline HEAD | tail -n 3
 echo "== DONE"
